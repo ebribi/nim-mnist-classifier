@@ -1,0 +1,118 @@
+import mnist, strutils, math
+
+proc matmul(X: seq[seq[float]], W: seq[seq[float]]): seq[seq[float]] =
+  result = newSeq[seq[float]](X.len)
+  
+  for i in 0..<X.len:
+    result[i] = newSeq[float](W[0].len)
+  
+  for i in 0..<X.len:
+    for j in 0..<W[0].len:
+      var sum = 0.0
+      for k in 0..<X[0].len:
+        sum += X[i][k] * W[k][j]
+      result[i][j] = sum
+
+proc transpose(X: seq[seq[float]]): seq[seq[float]] =
+  result = newSeq[seq[float]](X[0].len)
+  for j in 0..<X[0].len:
+    result[j] = newSeq[float](X.len)
+    for i in 0..<X.len:
+      result[j][i] = X[i][j]
+
+proc sigmoid(z: seq[seq[float]]): seq[seq[float]] =
+  result = newSeq[seq[float]](z.len)
+  for i in 0..<z.len:
+    result[i] = newSeq[float](z[0].len)
+    for j in 0..<z[0].len:
+      result[i][j] = 1.0 / (1.0 + exp(-z[i][j]))
+
+proc forward(X: seq[seq[float]], w: seq[seq[float]]): seq[seq[float]] =
+  let weightedSum = matmul(X,w)
+  return sigmoid(weightedSum)
+
+proc classify(X: seq[seq[float]], w: seq[seq[float]]): seq[int] =
+  let predictions = forward(X,w)
+  result = newSeq[int](predictions.len)
+  for i in 0..<predictions.len:
+    var maxIndex = 0
+    var maxVal = predictions[i][0]
+    for j in 1..<predictions[i].len:
+      if predictions[i][j] > maxVal:
+        maxVal = predictions[i][j]
+        maxIndex = j
+    result[i] = maxIndex
+
+proc loss(X: seq[seq[float]], Y: seq[seq[float]], w: seq[seq[float]]): float =
+  let yHat = forward(X,w)
+  var sum = 0.0
+
+  for i in 0..<Y.len:
+    for j in 0..<Y[0].len:
+      let firstTerm = Y[i][j] * ln(yHat[i][j] + 1e-15)
+      let secondTerm = (1.0 - Y[i][j]) * ln(1.0 - yHat[i][j] + 1e-15)
+      sum += firstTerm + secondTerm
+
+  result = -sum / float(X.len)
+
+proc gradient(X: seq[seq[float]], Y: seq[seq[float]], w: seq[seq[float]]): seq[seq[float]] =
+  let predictions = forward(X,w)
+  
+  var error = newSeq[seq[float]](predictions.len)
+  for i in 0..<predictions.len:
+    error[i] = newSeq[float](predictions[0].len)
+    for j in 0..<predictions[0].len:
+      error[i][j] = predictions[i][j] - Y[i][j]
+
+  let grad  = matmul(transpose(X), error)
+  
+  result = newSeq[seq[float]](grad.len)
+  for i in 0..<grad.len:
+    result[i] = newSeq[float](grad[0].len)
+    for j in 0..<grad[0].len:
+      result[i][j] = grad[i][j] / float(X.len)
+
+proc report(iteration: int, X_train, Y_train, X_test, Y_test: seq[seq[float]], w: seq[seq[float]], Y_test_labels: seq[int]) =
+  let predictions = classify(X_test, w)
+
+  var matches = 0
+  for i in 0..<Y_test_labels.len:
+    if predictions[i] == Y_test_labels[i]:
+      matches += 1
+
+  let accuracy = (float(matches) * 100.0) / float(Y_test_labels.len)
+  let trainingLoss = loss(X_train, Y_train, w)
+
+  echo iteration, " - Loss: ", trainingLoss, ", ", formatFloat(accuracy, ffDecimal, 2), "%"
+
+proc train(X_train, Y_train, X_test, Y_test: seq[seq[float]], Y_test_labels: seq[int], iterations: int, lr: float): seq[seq[float]] =
+  result = newSeq[seq[float]](X_train[0].len)
+  for i in 0..<X_train[0].len:
+    result[i] = newSeq[float](Y_train[0].len)
+    for j in 0..<Y_train[0].len:
+      result[i][j] = 0.0
+
+  for iteration in 0..<iterations:
+    report(iteration, X_train, Y_train, X_test, Y_test, result, Y_test_labels)
+    let grad = gradient(X_train, Y_train, result)
+
+    if iteration == 0:
+      echo "First gradient sample: ", grad[0][0], ", ", grad[1][0], ", ", grad[2][0]
+      echo "First weight sample: ", result[0][0], ", ", result[1][0], ", ", result[2][0]  
+
+    for i in 0..<X_train[0].len:
+      for j in 0..<Y_train[0].len:
+        result[i][j] = result[i][j] - (lr * grad[i][j])
+
+    if iteration == 0:
+      echo "After update: ", result[0][0], ", ", result[1][0], ", ", result[2][0]
+  
+  report(iterations, X_train, Y_train, X_test, Y_test, result, Y_test_labels)
+
+echo "Starting training..."
+echo "X_train size: ", mnist.X_train.len
+echo "Y_train size: ", mnist.Y_train.len
+echo "X_test size: ", mnist.X_test.len
+echo "Y_test size: ", mnist.Y_test.len
+let Y_test_encoded = mnist.oneHotEncode(mnist.Y_test)
+let w = train(mnist.X_train, mnist.Y_train, mnist.X_test, Y_test_encoded, mnist.Y_test, iterations=200, lr=1e-5)
