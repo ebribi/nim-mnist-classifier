@@ -1,7 +1,8 @@
 mnist_classifier
 mnist
 nimcache/
-.ubyte
-.gz
+*.ubyte
+*.gz
+*.txt
 *.swp
 *.swo
