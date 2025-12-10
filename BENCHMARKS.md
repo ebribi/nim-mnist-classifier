@@ -10,12 +10,13 @@
 
 ### Baseline (v0.1-baseline)
 - **Commit**: 6b486bb
-- **Date**: 12/09/2025
+- **Date**: 12/10/2025
 - **Compile**: `nim c -d:release mnist_classifier.nim`
-- **Training time (200 iterations)**:
-- **Speedup vs baseline**:
-- **Final accuracy**:
-- **Notes**:
+- **Training time (200 iterations)**: 590.32s
+- **Average per iteration**: 2.95s
+- **Speedup vs baseline**: N/A
+- **Final accuracy**: 90.32%
+- **Notes**: Baseline implementation. Mostly a direct translation from Python code. No optimizations applied.
 
 ---
 
@@ -25,6 +26,6 @@
 - **Compile**:
 - **Training time (200 iterations)**:
 - **Speedup vs baseline**:
+- **Average per iteration**:
 - **Final accuracy**:
 - **Notes**:
-

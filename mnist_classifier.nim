@@ -1,4 +1,5 @@
 import mnist, strutils, math
+import times # added for benchmarking
 
 proc matmul(X: seq[seq[float]], W: seq[seq[float]]): seq[seq[float]] =
   result = newSeq[seq[float]](X.len)
@@ -92,24 +93,37 @@ proc train(X_train, Y_train, X_test, Y_test: seq[seq[float]], Y_test_labels: seq
     for j in 0..<Y_train[0].len:
       result[i][j] = 0.0
 
+  # For benchmarking: start overall timer
+  let overallStart = cpuTime()
+  echo "=" .repeat(60)
+  echo "Starting training with timing..."
+  echo "=" .repeat(60)
+
+
   for iteration in 0..<iterations:
+    # For bencharmking: start iteration timer
+    let iterStart = cpuTime()
+
     report(iteration, X_train, Y_train, X_test, Y_test, result, Y_test_labels)
     let grad = gradient(X_train, Y_train, result)
-
-    if iteration == 0:
-      echo "First gradient sample: ", grad[0][0], ", ", grad[1][0], ", ", grad[2][0]
-      echo "First weight sample: ", result[0][0], ", ", result[1][0], ", ", result[2][0]  
-
+ 
     for i in 0..<X_train[0].len:
       for j in 0..<Y_train[0].len:
         result[i][j] = result[i][j] - (lr * grad[i][j])
 
-    if iteration == 0:
-      echo "After update: ", result[0][0], ", ", result[1][0], ", ", result[2][0]
-  
+    let iterTime = cpuTime() - iterStart
+    if iteration < 5 or iteration mod 10 == 0:
+      echo " [Iteration ", iteration, " completed in ", formatFloat(iterTime, ffDecimal, 2), "s]"
+ 
   report(iterations, X_train, Y_train, X_test, Y_test, result, Y_test_labels)
+  
+  let totalTime = cpuTime() - overallStart
+  echo "=" .repeat(60)
+  echo "Training complete."
+  echo "Total time: ", formatFloat(totalTime, ffDecimal,2), "s"
+  echo "Average per iteration: ", formatFloat(totalTime/float(iterations), ffDecimal, 2), "s"
+  echo "=" .repeat(60)
 
-echo "Starting training..."
 echo "X_train size: ", mnist.X_train.len
 echo "Y_train size: ", mnist.Y_train.len
 echo "X_test size: ", mnist.X_test.len
