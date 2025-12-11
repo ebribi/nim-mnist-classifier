@@ -52,11 +52,15 @@ proc sigmoid(z: Matrix): Matrix =
     for j in 0..<z.cols:
       result[i,j] = 1.0 / (1.0 + exp(-z[i,j]))
 
-proc forward(X: seq[seq[float]], w: seq[seq[float]]): seq[seq[float]] =
+proc forwardOld(X: seq[seq[float]], w: seq[seq[float]]): seq[seq[float]] =
   let weightedSum = matmul(X,w)
   return sigmoid(weightedSum)
 
-proc classify(X: seq[seq[float]], w: seq[seq[float]]): seq[int] =
+proc forward(X: Matrix, w: Matrix): Matrix =
+  let weightedSum = matmul(X,w)
+  return sigmoid(weightedSum)
+
+proc classifyOld(X: seq[seq[float]], w: seq[seq[float]]): seq[int] =
   let predictions = forward(X,w)
   result = newSeq[int](predictions.len)
   for i in 0..<predictions.len:
@@ -65,6 +69,18 @@ proc classify(X: seq[seq[float]], w: seq[seq[float]]): seq[int] =
     for j in 1..<predictions[i].len:
       if predictions[i][j] > maxVal:
         maxVal = predictions[i][j]
+        maxIndex = j
+    result[i] = maxIndex
+
+proc classify(X: Matrix, w: Matrix): seq[int] =
+  let predictions = forward(X,w)
+  result = newSeq[int](predictions.len)
+  for i in 0..<predictions.rows:
+    var maxIndex = 0
+    var maxVal = predictions[i,0]
+    for j in 1..<predictions.cols:
+      if predictions[i,j] > maxVal:
+        maxVal = predictions[i,j]
         maxIndex = j
     result[i] = maxIndex
 
