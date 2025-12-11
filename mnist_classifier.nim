@@ -2,7 +2,7 @@ import mnist, strutils, math
 import times # added for benchmarking
 
 # Old Version - seq[seq[float]] matrices
-proc matmul(X: seq[seq[float]], W: seq[seq[float]]): seq[seq[float]] =
+proc matmulOld(X: seq[seq[float]], W: seq[seq[float]]): seq[seq[float]] =
   result = newSeq[seq[float]](X.len)
   
   for i in 0..<X.len:
@@ -26,19 +26,31 @@ proc matmul(X: Matrix, W: Matrix): Matrix =
         sum += X[i,k] * W[k,j]
       result[i,j] = sum
 
-proc transpose(X: seq[seq[float]]): seq[seq[float]] =
+proc transposeOld(X: seq[seq[float]]): seq[seq[float]] =
   result = newSeq[seq[float]](X[0].len)
   for j in 0..<X[0].len:
     result[j] = newSeq[float](X.len)
     for i in 0..<X.len:
       result[j][i] = X[i][j]
 
-proc sigmoid(z: seq[seq[float]]): seq[seq[float]] =
+proc transpose(X: Matrix): Matrix =
+  result = newMatrix(X.cols, X.rows)
+  for i in 0..<X.rows:
+    for j in 0..<X.cols:
+      result[j,i] = X[i,j]
+
+proc sigmoidOld(z: seq[seq[float]]): seq[seq[float]] =
   result = newSeq[seq[float]](z.len)
   for i in 0..<z.len:
     result[i] = newSeq[float](z[0].len)
     for j in 0..<z[0].len:
       result[i][j] = 1.0 / (1.0 + exp(-z[i][j]))
+
+proc sigmoid(z: Matrix): Matrix =
+  result = newMatrix(z.rows, z.cols)
+  for i in 0..<z.rows:
+    for j in 0..<z.cols:
+      result[i,j] = 1.0 / (1.0 + exp(-z[i,j]))
 
 proc forward(X: seq[seq[float]], w: seq[seq[float]]): seq[seq[float]] =
   let weightedSum = matmul(X,w)
