@@ -1,6 +1,7 @@
 import mnist, strutils, math
 import times # added for benchmarking
 
+# Old Version - seq[seq[float]] matrices
 proc matmul(X: seq[seq[float]], W: seq[seq[float]]): seq[seq[float]] =
   result = newSeq[seq[float]](X.len)
   
@@ -13,6 +14,17 @@ proc matmul(X: seq[seq[float]], W: seq[seq[float]]): seq[seq[float]] =
       for k in 0..<X[0].len:
         sum += X[i][k] * W[k][j]
       result[i][j] = sum
+
+# New Version - Matrix type
+proc matmul(X: Matrix, W: Matrix): Matrix =
+  result = newMatrix(X.rows, W.cols)
+  
+  for i in 0..<X.rows:
+    for j in 0..<W.cols:
+      var sum = 0.0
+      for k in 0..<X.cols:
+        sum += X[i,k] * W[k,j]
+      result[i,j] = sum
 
 proc transpose(X: seq[seq[float]]): seq[seq[float]] =
   result = newSeq[seq[float]](X[0].len)
