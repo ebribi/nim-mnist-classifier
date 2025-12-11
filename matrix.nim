@@ -1,7 +1,7 @@
 type
   Matrix* = object
-  data*: seq[float]
-  rows*, cols*: int
+    data*: seq[float]
+    rows*, cols*: int
 
 proc newMatrix*(rows, cols: int): Matrix {.inline.} =
   Matrix(data: newSeq[float](rows * cols), rows: rows, cols: cols)
